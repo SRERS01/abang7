@@ -1,0 +1,49 @@
+(myvenv) user@user-Latitude-3380:~/Downloads/1win_app$ adb devices
+List of devices attached
+emulator-5556	device
+
+(myvenv) user@user-Latitude-3380:~/Downloads/1win_app$ adb root
+restarting adbd as root
+(myvenv) user@user-Latitude-3380:~/Downloads/1win_app$ adb root
+adbd is already running as root
+(myvenv) user@user-Latitude-3380:~/Downloads/1win_app$ frida -U -f com.w1n.slot.app.game -l script.js
+     ____
+    / _  |   Frida 17.15.3 - A world-class dynamic instrumentation toolkit
+   | (_| |
+    > _  |   Commands:
+   /_/ |_|       help      -> Displays the help system
+   . . . .       object?   -> Display information about 'object'
+   . . . .       exit/quit -> Exit
+   . . . .
+   . . . .   Prefer a GUI? Luma is the official Frida app, with a live REPL,
+   . . . .   persistent sessions & collaboration. https://luma.frida.re/
+   . . . .
+   . . . .   Connected to Android Emulator 5556 (id=emulator-5556)
+Failed to spawn: need Gadget to attach on jailed Android; its default location is: /home/user/.cache/frida/gadget-android-arm64.so
+(myvenv) user@user-Latitude-3380:~/Downloads/1win_app$ adb -s emulator-5556 forward tcp:27042 tcp:27042
+27042
+(myvenv) user@user-Latitude-3380:~/Downloads/1win_app$ adb -s emulator-5556 shell "/data/local/tmp/frida-server -l 0.0.0.0" &
+[1] 19676
+(myvenv) user@user-Latitude-3380:~/Downloads/1win_app$ frida -U -f com.w1n.slot.app.game -l script.js
+     ____
+    / _  |   Frida 17.15.3 - A world-class dynamic instrumentation toolkit
+   | (_| |
+    > _  |   Commands:
+   /_/ |_|       help      -> Displays the help system
+   . . . .       object?   -> Display information about 'object'
+   . . . .       exit/quit -> Exit
+   . . . .
+   . . . .   Prefer a GUI? Luma is the official Frida app, with a live REPL,
+   . . . .   persistent sessions & collaboration. https://luma.frida.re/
+   . . . .
+   . . . .   Connected to Android Emulator 5556 (id=emulator-5556)
+Spawned `com.w1n.slot.app.game`. Resuming main thread!                  
+[Android Emulator 5556::com.w1n.slot.app.game ]-> [*] Frida script successfully attached to the app!
+
+
+
+
+
+
+ 
+

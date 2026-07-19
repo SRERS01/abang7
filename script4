@@ -1,0 +1,59 @@
+If the pop-up continues to appear, it means the application is bypassing the standard GoogleApiAvailability checks and is directly validating its environment through either an explicit internal flag or a strict Google Play Integrity API token exchange. [1, 2] 
+Since the hook didn't catch it, you can handle this with an aggressive, comprehensive Frida script or switch to a system configuration that natively passes these dependencies. [3] 
+------------------------------
+## Option 1: Broad Environment & Dialog Suppression Script (Update script.js)
+Replace the text inside your script.js with this multi-layered script. It does three things:
+
+   1. Spoons all standard GMS availability endpoints.
+   2. Overrides the Android AlertDialog class to automatically dismiss or block security alerts if they attempt to pop up.
+   3. Suppresses common application termination traps. [4] 
+
+Java.perform(function () {
+    console.log("[*] Injecting advanced GMS & Dialog suppression bypasses...");
+
+    // 1. Force GoogleApiAvailability to report SUCCESS
+    try {
+        var GoogleApiAvailability = Java.use("com.google.android.gms.common.GoogleApiAvailability");
+        var callback = function () { return 0; }; // 0 = ConnectionResult.SUCCESS
+        GoogleApiAvailability.isGooglePlayServicesAvailable.overload('android.content.Context').implementation = callback;
+        GoogleApiAvailability.isGooglePlayServicesAvailable.overload('android.content.Context', 'int').implementation = callback;
+        console.log("[+] Hooked GoogleApiAvailability.");
+    } catch(e) { console.log("[-] GoogleApiAvailability class not found."); }
+
+    // 2. Kill AlertDialog boxes from showing up to the user
+    try {
+        var AlertDialogBuilder = Java.use("android.app.AlertDialog$Builder");
+        AlertDialogBuilder.show.implementation = function () {
+            console.log("[+] Blocked an AlertDialog from rendering on screen.");
+            // Return an empty dialog configuration instead of showing it
+            return this.create();
+        };
+    } catch(e) { console.log("[-] AlertDialog hook skipped."); }
+
+    // 3. Stub the System.exit method to prevent the app from self-terminating
+    try {
+        var System = Java.use("java.lang.System");
+        System.exit.implementation = function (code) {
+            console.log("[+] Intercepted and blocked System.exit(" + code + ") termination call!");
+        };
+    } catch(e) { console.log("[-] System.exit hook skipped."); }
+});
+
+Restart your command in the Ubuntu terminal to test it:
+
+frida -U -f com.w1n.slot.app.game -l script.js
+
+Type %resume inside the Frida interactive prompt.
+------------------------------
+## Option 2: The Core Emulator Image Change (Guaranteed Fix)
+If the app utilizes Play Integrity attestation or Firebase dependencies, software-level hooks alone cannot generate the server-side digital signature tokens the backend demands. You must use an emulator setup with built-in Google architecture. [1, 2, 3] 
+
+   1. Open Android Studio and access your Device Manager.
+   2. Click Create Device and make sure you pick a hardware asset that has the physical Google Play Store logo icon printed right next to it.
+   3. When choosing your system image version, select the explicit Google Play variant image over the "Google APIs" or "Vanilla AOSP" variations.
+   4. Start your freshly created virtual device, open the integrated Play Store application, and sign into a standard Google account.
+   5. Re-run your commands to load the Frida binary and your target application files. [3, 5] 
+
+Let me know if Option 1 manages to suppress the dialogue box window or if we need to trace the exact package activity class name responsible for triggering the warning.
+
+

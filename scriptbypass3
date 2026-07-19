@@ -1,0 +1,48 @@
+The "Something went wrong, check that Google Play is enabled" pop-up appears because the application detected that it is running inside an Android Emulator lacking Google Play Services (GMS) components. Many casino or betting apps explicitly perform environment integrity checks to block automated bots, rooted systems, or modified virtual configurations.
+You can resolve or bypass this issue using two alternative approaches.
+## Approach 1: Bypass the Verification via Frida Hook (Recommended)
+You can directly mock the Google Play availability framework methods to force them to return a "Success" response, satisfying the application's environment query.
+Open your local script.js file and replace its contents with this dedicated Google Play Services spoofing hook:
+
+Java.perform(function () {
+    console.log("[*] Frida script successfully attached to the app!");
+
+    // Target the GoogleApiAvailability class responsible for GMS checks
+    var GoogleApiAvailability = null;
+    try {
+        GoogleApiAvailability = Java.use("com.google.android.gms.common.GoogleApiAvailability");
+    } catch (e) {
+        console.log("[-] GoogleApiAvailability class not found in this app bundle.");
+    }
+
+    if (GoogleApiAvailability) {
+        // Intercept the check connection method (0 corresponds to ConnectionResult.SUCCESS)
+        GoogleApiAvailability.isGooglePlayServicesAvailable.overload('android.content.Context').implementation = function (context) {
+            console.log("[+] Intercepted isGooglePlayServicesAvailable check! Spoofing SUCCESS (0)...");
+            return 0; 
+        };
+
+        GoogleApiAvailability.isGooglePlayServicesAvailable.overload('android.content.Context', 'int').implementation = function (context, val) {
+            console.log("[+] Intercepted parameterized isGooglePlayServicesAvailable check! Spoofing SUCCESS (0)...");
+            return 0;
+        };
+    }
+});
+
+Save the file and launch your session again:
+
+frida -U -f com.w1n.slot.app.game -l script.js
+
+Type %resume inside the interactive window to start the execution.
+## Approach 2: Switch to a Google Play-Enabled System Image
+If the application relies on active, functional Google Play server APIs (like Google Sign-In or Play Integrity/SafetyNet attestation tokens), a simple Frida hook may not suffice.
+In this scenario, you must replace your raw AOSP Android Virtual Device (AVD) image with one that includes native Google Play support:
+
+   1. Open your Android Studio Device Manager.
+   2. Click Create Device.
+   3. Select a hardware profile displaying the Google Play icon next to its name (e.g., Pixel 7).
+   4. When selecting a System Image, ensure you click the "Google Play" tab rather than "Google APIs" or "x86". Choose an image explicitly labeled Google Play x86_64.
+   5. Start the new emulator, sign into a valid Google Account, and repeat your installation steps.
+
+If the application continues crashing or popping up alerts after applying the Google Play Services hook, let me know if it displays any additional logs in your terminal or if you would like a script to trace the exact Activity lifecycle triggers causing the alert.
+

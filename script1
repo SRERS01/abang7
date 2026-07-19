@@ -1,0 +1,31 @@
+The error SyntaxError: expecting ';' happened because you typed the frida shell command inside the active Frida interactive JavaScript prompt.
+The Frida prompt [Android Emulator 5554::com.w1n.slot.app.game ]-> expects pure JavaScript code or special Frida internal commands (like %resume). It does not understand regular terminal commands like frida -U ....
+To fix this, you must exit back to your regular Ubuntu Linux terminal ((myvenv) user@...) and launch Frida with the script flag from there.
+## Step-by-Step Fix## 1. Exit the current Frida session
+Type exit or quit into your current Frida prompt and press Enter, or press Ctrl + D on your keyboard.
+
+[Android Emulator 5554::com.w1n.slot.app.game ]-> exit
+
+## 2. Create the script.js file (If you haven't yet)
+Frida needs the physical script.js file to exist in your current folder (~/Downloads/1win_app) before you run the command.
+If you don't have it yet, you can quickly create a basic logging template. Open a separate terminal or run a command like this to create a boilerplate script that safely hooks into the Android Java runtime environment:
+
+nano script.js
+
+Paste this basic testing template inside the file, save, and exit:
+
+Java.perform(function () {
+    console.log("[*] Frida script successfully attached to the app!");
+    
+    // Your future hooks (like SSL pinning bypass or method logging) go here
+});
+
+## 3. Run the correct command in your regular terminal
+Once you are back in your standard Linux shell ((myvenv) user@user-Latitude-3380...), execute the command exactly as you intended:
+
+frida -U -f com.w1n.slot.app.game -l script.js
+
+## What to expect next
+The app will auto-spawn and pause. Your terminal will display the [*] Frida script successfully attached... message in green. Type %resume one final time to let the application execution continue with your custom JavaScript code injected into its memory.
+Would you like assistance writing functional hooks to put inside your script.js file, such as tracking down specific network URLs or intercepting click actions?
+

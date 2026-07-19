@@ -1,0 +1,71 @@
+That is a perfect boilerplate script to ensure Frida is injecting correctly into the application process.
+To start reverse engineering or debugging the com.w1n.slot.app.game application, you need to populate that file with actionable instrumentation hooks.
+Here are three common functional templates you can paste into your script.js depending on what you want to achieve:
+## Option 1: Trace All Loaded Java Classes (To Find Entry Points)
+If you do not know where to start looking inside the app, this snippet will print every single Java class name to your terminal as it gets dynamically loaded by the application runtime:
+
+Java.perform(function () {
+    console.log("[*] Script loaded. Monitoring class loads...");
+
+    Java.use('java.lang.ClassLoader').loadClass.overload('java.lang.String').implementation = function (className) {
+        // Filter out native Android classes to focus on the game/app logic
+        if (className.startsWith("com.w1n")) {
+            console.log("[Class Load] " + className);
+        }
+        return this.loadClass(className);
+    };
+});
+
+## Option 2: Basic Root Detection / Device Integrity Bypass
+Many apps close immediately on emulators because they check for root binaries or build tags. This snippet forces common environment indicators to return safe values:
+
+Java.perform(function () {
+    console.log("[*] Injecting basic integrity/root bypass hooks...");
+
+    // Hook java.io.File to pretend common root binaries don't exist
+    var File = Java.use("java.io.File");
+    File.$init.overload('java.lang.String').implementation = function (path) {
+        if (path.includes("su") || path.includes("busybox") || path.includes("Superuser")) {
+            console.log("[Root Check Bypass] App checked for binary: " + path);
+            return this.$init("/system/non_existent_file_to_spoof_app");
+        }
+        return this.$init(path);
+    };
+
+    // Hook android.os.Build tags to report as a generic retail device instead of a test-keys emulator
+    var Build = Java.use("android.os.Build");
+    Build.TAGS.value = "release-keys";
+    Build.FINGERPRINT.value = "google/pixel/pixel:10/QQ3A.200805.001/6578210:user/release-keys";
+});
+
+## Option 3: Track Secret Keys & Cryptography (AES / DES)
+If you want to see if the app is encrypting web traffic or local database files, you can hook the standard Java Crypto library to dump plaintext keys and initialization vectors:
+
+Java.perform(function () {
+    console.log("[*] Intercepting SecretKeySpec instantiation...");
+
+    var SecretKeySpec = Java.use("javax.crypto.spec.SecretKeySpec");
+    SecretKeySpec.$init.overload('[B', 'java.lang.String').implementation = function (keyBytes, algorithm) {
+        var keyHex = "";
+        for (var i = 0; i < keyBytes.length; i++) {
+            var byteHex = (keyBytes[i] & 0xFF).toString(16);
+            if (byteHex.length === 1) byteHex = "0" + byteHex;
+            keyHex += byteHex;
+        }
+        console.log("[Crypto Key] Algo: " + algorithm + " | Raw Hex Key: " + keyHex);
+        return this.$init(keyBytes, algorithm);
+    };
+});
+
+## How to use these snippets
+
+   1. Open your local script.js file with a text editor (nano script.js).
+   2. Replace your old boilerplate code with one or more of the snippets above.
+   3. Save the file and restart your process from your terminal:
+   
+   frida -U -f com.w1n.slot.app.game -l script.js
+   
+   4. Type %resume inside the Frida REPL to witness the logs stream in.
+
+Which area of the application are you attempting to inspect next, such as its network traffic, web view contents, or internal variables?
+
